@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrailleOS — Control Dashboard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f9fafb; color: #111827; min-height: 100vh; transition: background 0.3s, color 0.3s; }
+  body.dark { background: #0f172a; color: #f1f5f9; }
+
+  /* TOPBAR */
+  .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 50; }
+  body.dark .topbar { background: #1e293b; border-color: #334155; }
+  .topbar-logo { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 9px; color: inherit; }
+  .logo-icon { width: 28px; height: 28px; background: #4f46e5; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; flex-shrink: 0; }
+  .topbar-nav { display: flex; gap: 2px; }
+  .nav-link { padding: 6px 13px; border-radius: 6px; font-size: 13px; color: #6b7280; cursor: pointer; border: none; background: none; font-family: inherit; }
+  .nav-link:hover { background: #f3f4f6; color: #111827; }
+  body.dark .nav-link:hover { background: #334155; color: #f1f5f9; }
+  .nav-link.active { background: #ede9fe; color: #4f46e5; font-weight: 500; }
+  body.dark .nav-link.active { background: #312e81; color: #a5b4fc; }
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .theme-btn { padding: 6px 13px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; font-size: 13px; color: #6b7280; cursor: pointer; font-family: inherit; }
+  body.dark .theme-btn { background: #1e293b; border-color: #334155; color: #94a3b8; }
+  .theme-btn:hover { background: #f9fafb; }
+  body.dark .theme-btn:hover { background: #334155; }
+
+  /* MAIN */
+  .main { padding: 32px; max-width: 960px; margin: 0 auto; }
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .page-header p { font-size: 14px; color: #6b7280; }
+  body.dark .page-header p { color: #94a3b8; }
+
+  /* STATUS BAR */
+  .status-bar { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  body.dark .status-bar { background: #1e293b; border-color: #334155; }
+  .status-left { display: flex; align-items: center; gap: 12px; }
+  .status-indicator { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; flex-shrink: 0; }
+  .status-indicator.on { background: #10b981; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
+  .status-text { font-size: 14px; font-weight: 500; }
+  .status-sub { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+  .connect-btn { padding: 9px 18px; background: #4f46e5; color: #fff; border: none; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: background 0.2s; }
+  .connect-btn:hover { background: #4338ca; }
+  .connect-btn.connected { background: #10b981; cursor: default; }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px 20px; }
+  body.dark .stat-card { background: #1e293b; border-color: #334155; }
+  .stat-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+  body.dark .stat-label { color: #94a3b8; }
+  .stat-value { font-size: 28px; font-weight: 600; }
+  .stat-value.blue { color: #4f46e5; }
+  .stat-value.green { color: #10b981; }
+  .stat-value.red { color: #ef4444; }
+
+  /* TWO COL */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px 20px; }
+  body.dark .card { background: #1e293b; border-color: #334155; }
+  .card-title { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+  body.dark .card-title { color: #cbd5e1; }
+  .dot-label { width: 7px; height: 7px; border-radius: 50%; background: #4f46e5; flex-shrink: 0; }
+
+  /* ACTIVITY BAR */
+  .activity-wrap { display: flex; gap: 3px; align-items: flex-end; height: 52px; }
+  .activity-wrap div { flex: 1; background: #e0e7ff; border-radius: 2px; min-height: 4px; transition: height 0.3s, background 0.3s; }
+  body.dark .activity-wrap div { background: #312e81; }
+
+  /* SESSION INFO */
+  .info-row { font-size: 13px; color: #6b7280; line-height: 2.1; }
+  body.dark .info-row { color: #94a3b8; }
+  .info-val { color: #111827; font-weight: 500; }
+  body.dark .info-val { color: #f1f5f9; }
+
+  /* TICKER */
+  .ticker-wrap { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; margin-bottom: 20px; }
+  body.dark .ticker-wrap { background: #1e293b; border-color: #334155; }
+  .ticker-label { padding: 9px 16px; border-bottom: 1px solid #f3f4f6; font-size: 11px; font-weight: 500; color: #9ca3af; letter-spacing: .06em; text-transform: uppercase; }
+  body.dark .ticker-label { border-color: #334155; }
+  .ticker-inner { padding: 10px 16px; overflow: hidden; white-space: nowrap; }
+  .ticker-track { display: inline-block; animation: tick 28s linear infinite; font-size: 13px; color: #4b5563; }
+  body.dark .ticker-track { color: #94a3b8; }
+  .ticker-track span { margin-right: 90px; }
+  @keyframes tick { from{transform:translateX(100vw)} to{transform:translateX(-100%)} }
+
+  /* NOTEPAD */
+  .notepad-section { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; display: none; }
+  body.dark .notepad-section { background: #1e293b; border-color: #334155; }
+  .notepad-toolbar { background: #f9fafb; border-bottom: 1px solid #e5e7eb; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; }
+  body.dark .notepad-toolbar { background: #0f172a; border-color: #334155; }
+  .nt-dots { display: flex; gap: 6px; align-items: center; }
+  .nt-dot { width: 11px; height: 11px; border-radius: 50%; }
+  .nt-live { font-size: 11px; color: #9ca3af; margin-left: 8px; letter-spacing: .04em; }
+  .nt-actions { display: flex; gap: 6px; }
+  .nt-btn { padding: 5px 12px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; font-size: 12px; color: #374151; cursor: pointer; font-family: inherit; }
+  body.dark .nt-btn { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+  .nt-btn:hover { background: #f3f4f6; }
+  body.dark .nt-btn:hover { background: #334155; }
+  #editor { width: 100%; min-height: 240px; border: none; outline: none; padding: 20px; font-size: 14px; font-family: ui-monospace, monospace; line-height: 1.9; color: #111827; background: transparent; resize: none; }
+  body.dark #editor { color: #f1f5f9; }
+  #editor::placeholder { color: #d1d5db; }
+  .notepad-footer { padding: 8px 16px; border-top: 1px solid #f3f4f6; font-size: 11px; color: #9ca3af; font-family: ui-monospace, monospace; }
+  body.dark .notepad-footer { border-color: #334155; }
+
+  /* OPEN NOTEPAD BTN in topbar */
+  #openNotepadBtn { display: none; padding: 6px 13px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; font-size: 13px; color: #374151; cursor: pointer; font-family: inherit; }
+  body.dark #openNotepadBtn { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+  #openNotepadBtn:hover { background: #f3f4f6; }
+
+  @media(max-width:700px){
+    .stats-row{grid-template-columns:1fr 1fr}
+    .grid2{grid-template-columns:1fr}
+    .main{padding:20px 16px}
+    .topbar{padding:0 16px}
+  }
+</style>
+</head>
+<body onload="speak('Device not connected. Click Connect Arduino to begin.')">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-icon">⠿</div>
+    BrailleOS
+  </div>
+  <div class="topbar-nav">
+    <button class="nav-link active" onclick="showSection('dashboard', this)">Dashboard</button>
+    <button class="nav-link" onclick="showSection('notepad', this)">Notepad</button>
+  </div>
+  <div class="topbar-right">
+    <button id="openNotepadBtn" onclick="showSection('notepad', null)">Open Notepad</button>
+    <button class="theme-btn" onclick="toggleTheme()">🌓 Theme</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- DASHBOARD SECTION -->
+  <div id="dashboardSection">
+    <div class="page-header">
+      <h1>Control Dashboard</h1>
+      <p>Real-time Braille input — connect your Arduino device to begin.</p>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-left">
+        <div class="status-indicator" id="statusDot"></div>
+        <div>
+          <div class="status-text" id="device">Not connected</div>
+          <div class="status-sub">Baud rate: 9600</div>
+        </div>
+      </div>
+      <button class="connect-btn" id="connectBtn" onclick="connect()">Connect Arduino</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Letters typed</div>
+        <div class="stat-value blue" id="letters">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Words output</div>
+        <div class="stat-value green" id="wordsOut">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Deletes</div>
+        <div class="stat-value red" id="deletes">0</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="dot-label"></span> Input activity</div>
+        <div class="activity-wrap" id="activityBar">
+          <div></div><div></div><div></div><div></div><div></div>
+          <div></div><div></div><div></div><div></div><div></div>
+          <div></div><div></div><div></div><div></div><div></div>
+          <div></div><div></div><div></div><div></div><div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot-label" style="background:#10b981"></span> Session info</div>
+        <div class="info-row">
+          <div>Status: <span class="info-val" id="sessionStatus">Idle</span></div>
+          <div>Connection: <span class="info-val" id="panelFooter">Awaiting connection</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticker-wrap">
+      <div class="ticker-label">Accessibility quotes</div>
+      <div class="ticker-inner">
+        <div class="ticker-track">
+          <span>"Disability is not inability." — Stephen Hawking</span>
+          <span>"Different, not less." — Temple Grandin</span>
+          <span>"Design for all, include everyone." — Accessibility Advocate</span>
+          <span>"The power of communication belongs to everyone." — Braille Initiative</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTEPAD SECTION -->
+  <div id="notepadSectionPage" style="display:none">
+    <div class="page-header">
+      <h1>Braille Notepad</h1>
+      <p id="notepadMeta">0 chars · 0 words</p>
+    </div>
+    <div class="notepad-section" style="display:block">
+      <div class="notepad-toolbar">
+        <div style="display:flex;align-items:center">
+          <div class="nt-dots">
+            <div class="nt-dot" style="background:#ef4444"></div>
+            <div class="nt-dot" style="background:#f59e0b"></div>
+            <div class="nt-dot" style="background:#10b981"></div>
+          </div>
+          <span class="nt-live">Live Braille input</span>
+        </div>
+        <div class="nt-actions">
+          <button class="nt-btn" onclick="copyText()">Copy</button>
+          <button class="nt-btn" onclick="clearText()">Clear</button>
+          <button class="nt-btn" onclick="showSection('dashboard', null)">← Back</button>
+        </div>
+      </div>
+      <textarea id="editor" placeholder="Waiting for Braille input…" spellcheck="false"></textarea>
+      <div class="notepad-footer" id="notepadFooter">0 chars · 0 words</div>
+    </div>
+  </div>
+</div>
+
+<audio id="typeSound" src="https://www.fesliyanstudios.com/play-mp3/387"></audio>
+
+<script>
+  let port, text = "", currentWord = "", letterCount = 0, deleteCount = 0, wordCount = 0, darkMode = false, connected = false;
+  const actBars = document.querySelectorAll('#activityBar div');
+  let actHistory = new Array(20).fill(0);
+
+  function speak(msg) {
+    window.speechSynthesis.cancel();
+    const s = new SpeechSynthesisUtterance(msg);
+    s.rate = 1.1; s.pitch = 1; s.volume = 1;
+    window.speechSynthesis.speak(s);
+  }
+
+  function pushActivity(val) {
+    actHistory.shift(); actHistory.push(val);
+    const max = Math.max(...actHistory, 1);
+    actBars.forEach((b, i) => {
+      const h = Math.round((actHistory[i] / max) * 48) + 4;
+      b.style.height = h + 'px';
+      b.style.background = actHistory[i] > 0 ? '#4f46e5' : '';
+    });
+  }
+
+  async function connect() {
+    speak("Connecting to Arduino");
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+      connected = true;
+      document.getElementById("device").textContent = "Arduino connected";
+      document.getElementById("statusDot").classList.add("on");
+      document.getElementById("connectBtn").textContent = "Connected";
+      document.getElementById("connectBtn").classList.add("connected");
+      document.getElementById("openNotepadBtn").style.display = "inline-block";
+      document.getElementById("panelFooter").textContent = "Live · Baud 9600";
+      document.getElementById("sessionStatus").textContent = "Active";
+      speak("Connected. You may now open the notepad.");
+      const reader = port.readable.getReader();
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const received = new TextDecoder().decode(value);
+        let activity = 0;
+        for (const ch of received) {
+          if (ch === "~") {
+            text = text.slice(0, -1); currentWord = currentWord.slice(0, -1); deleteCount++;
+            speak("Deleted");
+          } else if (ch === "|") {
+            const w = currentWord; text += " "; currentWord = ""; wordCount++;
+            speak(w);
+          } else {
+            text += ch; currentWord += ch; letterCount++; activity++;
+            playTypingSound();
+            if (ch >= "A" && ch <= "Z") speak(ch);
+            else if (!isNaN(ch)) speak("Number " + ch);
+          }
+          document.getElementById("editor").value = text;
+          document.getElementById("letters").textContent = letterCount;
+          document.getElementById("deletes").textContent = deleteCount;
+          document.getElementById("wordsOut").textContent = wordCount;
+          updateMeta();
+        }
+        pushActivity(activity);
+      }
+    } catch (err) {
+      connected = false;
+      document.getElementById("device").textContent = "Connection failed — retry";
+      document.getElementById("statusDot").classList.remove("on");
+      document.getElementById("sessionStatus").textContent = "Error";
+      speak("Connection failed. Please try again.");
+      console.error(err);
+    }
+  }
+
+  function updateMeta() {
+    const chars = text.length;
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    const str = chars + " chars · " + words + " words";
+    document.getElementById("notepadMeta").textContent = str;
+    document.getElementById("notepadFooter").textContent = str;
+  }
+
+  function showSection(name, btn) {
+    document.getElementById("dashboardSection").style.display = name === "dashboard" ? "block" : "none";
+    document.getElementById("notepadSectionPage").style.display = name === "notepad" ? "block" : "none";
+    document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    speak(name === "dashboard" ? "Dashboard" : "Notepad open");
+  }
+
+  function copyText() {
+    navigator.clipboard.writeText(document.getElementById("editor").value);
+    speak("Copied to clipboard");
+  }
+
+  function clearText() {
+    text = ""; currentWord = ""; letterCount = 0; deleteCount = 0; wordCount = 0;
+    document.getElementById("editor").value = "";
+    document.getElementById("letters").textContent = "0";
+    document.getElementById("deletes").textContent = "0";
+    document.getElementById("wordsOut").textContent = "0";
+    updateMeta(); speak("Cleared");
+  }
+
+  function toggleTheme() {
+    darkMode = !darkMode;
+    document.body.classList.toggle("dark", darkMode);
+    speak(darkMode ? "Dark mode" : "Light mode");
+  }
+
+  function playTypingSound() {
+    const s = document.getElementById("typeSound");
+    s.currentTime = 0; s.play();
+  }
+</script>
+</body>
+</html>
